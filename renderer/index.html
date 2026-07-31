@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="NASP Bypass Browser – Reset & Bypass Free Trial với một click" />
+  <title>NASP Bypass Browser</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div id="app">
+
+  <!-- ═══ TOP CHROME ═══════════════════════════════ -->
+  <div id="chrome">
+
+    <!-- Toolbar -->
+    <div id="toolbar">
+
+      <!-- Nav Buttons: Back / Forward / Reload / Home -->
+      <button class="nav-btn" id="btn-back" title="Quay lại">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+      </button>
+
+      <button class="nav-btn" id="btn-forward" title="Tiến">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"/>
+        </svg>
+      </button>
+
+      <button class="nav-btn" id="btn-reload" title="Tải lại">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10"/>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </svg>
+      </button>
+
+      <button class="nav-btn" id="btn-home" title="Trang chủ">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+      </button>
+
+      <!-- URL Bar -->
+      <form id="url-form">
+        <span class="url-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </span>
+        <input
+          type="text"
+          id="url-bar"
+          placeholder="Nhập địa chỉ web hoặc từ khóa tìm kiếm..."
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <div id="page-progress"></div>
+      </form>
+
+      <!-- Proxy Panel Toggle -->
+      <button id="proxy-toggle-btn" title="Quản lý Proxy">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+        </svg>
+      </button>
+
+      <!-- RESET & BYPASS Button -->
+      <button id="reset-btn" title="Reset toàn bộ dấu vết & đổi IP">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+        </svg>
+        <span id="reset-btn-text">Reset &amp; Bypass</span>
+      </button>
+
+    </div><!-- /toolbar -->
+
+    <!-- Status Bar -->
+    <div id="status-bar">
+
+      <div class="status-item" id="status-ip-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="2" y1="12" x2="22" y2="12"/>
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+        </svg>
+        <span>IP:</span>
+        <span class="status-value" id="status-ip">Đang kiểm tra...</span>
+        <span class="status-dot inactive" id="status-ip-dot"></span>
+      </div>
+
+      <div class="status-item" id="status-ua-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+          <line x1="8" y1="21" x2="16" y2="21"/>
+          <line x1="12" y1="17" x2="12" y2="21"/>
+        </svg>
+        <span>UA:</span>
+        <span class="status-value" id="status-ua">–</span>
+      </div>
+
+      <div class="status-item" id="status-proxy-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+        <span>Proxy:</span>
+        <span class="status-value" id="status-proxy">Kết nối trực tiếp</span>
+      </div>
+
+      <div class="status-item" id="status-count-wrap" style="margin-left:auto; border-right:none; border-left: 1px solid var(--border);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="8" y1="6" x2="21" y2="6"/>
+          <line x1="8" y1="12" x2="21" y2="12"/>
+          <line x1="8" y1="18" x2="21" y2="18"/>
+          <line x1="3" y1="6" x2="3.01" y2="6"/>
+          <line x1="3" y1="12" x2="3.01" y2="12"/>
+          <line x1="3" y1="18" x2="3.01" y2="18"/>
+        </svg>
+        <span class="status-value" id="status-proxy-count">0</span>
+        <span>proxy</span>
+      </div>
+
+    </div><!-- /status-bar -->
+
+  </div><!-- /chrome -->
+
+</div><!-- /app -->
+
+<!-- ═══ PROXY PANEL ═══════════════════════════════ -->
+<div id="proxy-panel">
+  <div class="panel-header">
+    <div class="panel-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      </svg>
+      Quản lý Proxy
+    </div>
+    <button class="panel-close" id="proxy-panel-close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="6" x2="6" y2="18"/>
+        <line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="panel-body">
+
+    <!-- Stats -->
+    <div class="proxy-stats">
+      <div class="stat-card">
+        <div class="stat-value" id="panel-proxy-total">0</div>
+        <div class="stat-label">Tổng proxy</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="panel-proxy-current">–</div>
+        <div class="stat-label">Proxy hiện tại</div>
+      </div>
+    </div>
+
+    <!-- Textarea -->
+    <div>
+      <div class="panel-label">Danh sách Proxy</div>
+      <textarea
+        id="proxy-textarea"
+        placeholder="Nhập proxy (một dòng một proxy):&#10;&#10;192.168.1.1:8080&#10;user:pass@192.168.1.2:3128&#10;socks5://192.168.1.3:1080&#10;http://user:pass@proxy.example.com:8080"
+      ></textarea>
+    </div>
+
+    <!-- Hint -->
+    <div class="proxy-hint">
+      <strong>Định dạng hỗ trợ:</strong><br/>
+      • <code>IP:PORT</code> – HTTP proxy<br/>
+      • <code>user:pass@IP:PORT</code> – Có xác thực<br/>
+      • <code>socks5://IP:PORT</code> – SOCKS5<br/>
+      • <code>http://</code> / <code>https://</code> – Có prefix<br/>
+      <br/>
+      <strong>Lưu ý:</strong> Proxy xoay vòng theo thứ tự khi nhấn Reset.
+    </div>
+
+    <button class="btn-primary" id="fetch-free-proxy-btn" style="background: linear-gradient(135deg, #7c3aed, #4f46e5); margin-bottom: 8px;">
+      📥 Tải Proxy Miễn Phí (Github)
+    </button>
+
+    <button class="btn-primary" id="save-proxy-btn">
+      💾 Lưu danh sách Proxy
+    </button>
+
+    <button class="btn-primary" id="test-ip-btn" style="background: linear-gradient(135deg, #0891b2, #0e7490);">
+      🔍 Kiểm tra IP hiện tại
+    </button>
+
+  </div>
+</div><!-- /proxy-panel -->
+
+<!-- ═══ RESET OVERLAY ═════════════════════════════ -->
+<div id="reset-overlay">
+  <div class="reset-card">
+    <div class="reset-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+      </svg>
+    </div>
+    <div class="reset-title">Đang Reset &amp; Bypass...</div>
+    <div class="reset-step" id="overlay-step">Chuẩn bị...</div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="overlay-progress-bar"></div>
+    </div>
+    <div class="progress-percent" id="overlay-percent">0%</div>
+    <div id="overlay-eta" style="text-align:center;font-size:12px;color:#94a3b8;margin:-8px 0 12px;letter-spacing:0.3px;">Du kien: Dang tinh...</div>
+
+    <!-- Real-time Console Logs -->
+    <div id="reset-console"></div>
+  </div>
+</div>
+
+<!-- Error Auto-Retry Countdown Banner -->
+<div id="error-countdown">
+  <div class="countdown-content">
+    <span class="countdown-icon">⚠️</span>
+    <span id="countdown-text">Loi ket noi</span>
+    <span id="countdown-timer">Tu dong retry sau 2s...</span>
+  </div>
+  <div class="countdown-progress">
+    <div class="countdown-bar" id="countdown-bar"></div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<!-- Warmup status ticker -->
+<div id="warmup-ticker" style="display:none; position:fixed; bottom:0; left:0; right:0; height:24px; background:rgba(8,8,18,0.9); border-top:1px solid rgba(124,58,237,0.3); z-index:1500; display:flex; align-items:center; padding:0 12px; gap:8px; font-size:11px; color:#a78bfa; font-family:monospace;">
+  <span style="color:#7c3aed;">&#9654;</span>
+  <span id="warmup-ticker-text">Dang khoi dong warm-up proxy...</span>
+  <span id="warmup-ticker-pct" style="margin-left:auto; color:#22c55e; font-weight:600;"></span>
+</div>
+
+<script src="renderer.js"></script>
+</body>
+</html>

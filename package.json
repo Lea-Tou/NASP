@@ -1,0 +1,29 @@
+{
+  "name": "nasp-bypass-browser",
+  "version": "1.0.0",
+  "description": "Reset & Bypass Free Trial Browser",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --inspect",
+    "build": "electron-builder"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "axios": "^1.7.2",
+    "proxy-chain": "^2.4.0"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.nasp.bypass-browser",
+    "productName": "NASP Bypass Browser",
+    "win": {
+      "target": "nsis"
+    }
+  }
+}
