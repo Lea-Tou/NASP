@@ -56,21 +56,14 @@ let lastPercent    = 0;
 
 // Smooth progress animation state
 let currentAnimatedPercent = 0;
-let targetAnimPercent      = 0;
 let progressAnimFrame      = null;
 let microProgressInterval  = null;
 
 // Auto-retry countdown state
 let countdownTimeout   = null;
 let countdownInterval  = null;
-let countdownAnimFrame = null;
 let lastAutoRetryTime  = 0;
-let autoRetryCount     = 0;
-const AUTO_RETRY_COOLDOWN = 5000; // 5s cooldown giua cac lan auto-retry
-const AUTO_RETRY_MAX      = 10;   // Toi da 10 lan auto-retry lien tiep
-
-// Console smart scroll state
-let userHasScrolledUp = false;
+const AUTO_RETRY_COOLDOWN = 20000; // 20s cooldown giua cac lan auto-retry
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 function showToast(message, type = 'info', duration = 3000) {
@@ -117,19 +110,16 @@ function updateStatus({ ip, ua, proxy, proxyCount, warmCount }) {
 // ─── Smooth Progress Animation ───────────────────────────────────────────────
 // Noi suy (tween) tu gia tri hien tai len gia tri moi, tranh nhay dot ngot
 function animateProgressTo(targetPercent) {
-  targetAnimPercent = targetPercent;
   if (progressAnimFrame) cancelAnimationFrame(progressAnimFrame);
 
   const startPercent = currentAnimatedPercent;
   const startTime = performance.now();
-  const distance = Math.abs(targetPercent - startPercent);
-  // Thoi gian animation phu thuoc vao khoang cach: ngan hon cho buoc nho
-  const duration = Math.min(800, Math.max(300, distance * 30));
+  const duration = 500; // ms
 
   function step(now) {
     const elapsed = now - startTime;
     const t = Math.min(1, elapsed / duration);
-    // Ease-out cubic cho cam giac muot
+    // Ease-out cubic
     const eased = 1 - Math.pow(1 - t, 3);
     currentAnimatedPercent = startPercent + (targetPercent - startPercent) * eased;
 
@@ -140,50 +130,28 @@ function animateProgressTo(targetPercent) {
       progressAnimFrame = requestAnimationFrame(step);
     } else {
       currentAnimatedPercent = targetPercent;
-      overlayBar.style.width = targetPercent + '%';
-      overlayPercent.textContent = Math.round(targetPercent) + '%';
-      progressAnimFrame = null;
     }
   }
   progressAnimFrame = requestAnimationFrame(step);
 }
 
 // Micro-progress: tang nhe % giua cac buoc de thanh progress luon chuyen dong
-// Su dung requestAnimationFrame thay vi setInterval de muot hon
 function startMicroProgress() {
   stopMicroProgress();
-  let lastMicroTime = performance.now();
-
-  function microStep(now) {
-    if (lastPercent >= 100 || lastPercent <= 0) {
-      microProgressInterval = requestAnimationFrame(microStep);
-      return;
+  microProgressInterval = setInterval(() => {
+    if (lastPercent >= 100 || lastPercent <= 0) return;
+    // Chi tang nhe neu dang gan voi gia tri da nhan (khong vuot qua)
+    const cap = Math.min(lastPercent + 2, 99);
+    if (currentAnimatedPercent < cap) {
+      const bump = 0.3 + Math.random() * 0.5;
+      const next = Math.min(currentAnimatedPercent + bump, cap);
+      animateProgressTo(next);
     }
-
-    const dt = now - lastMicroTime;
-    // Tang nhe moi ~500ms
-    if (dt >= 500) {
-      lastMicroTime = now;
-      // Cap tren: khong vuot qua lastPercent + 3, va khong qua 99
-      const cap = Math.min(lastPercent + 3, 99);
-      if (currentAnimatedPercent < cap) {
-        // Tang tu 0.2 den 0.8 ngau nhien, tao cam giac tu nhien
-        const bump = 0.2 + Math.random() * 0.6;
-        const next = Math.min(currentAnimatedPercent + bump, cap);
-        animateProgressTo(next);
-      }
-    }
-
-    microProgressInterval = requestAnimationFrame(microStep);
-  }
-  microProgressInterval = requestAnimationFrame(microStep);
+  }, 700);
 }
 
 function stopMicroProgress() {
-  if (microProgressInterval) {
-    cancelAnimationFrame(microProgressInterval);
-    microProgressInterval = null;
-  }
+  if (microProgressInterval) { clearInterval(microProgressInterval); microProgressInterval = null; }
 }
 
 // ─── ETA logic ───────────────────────────────────────────────────────────────
@@ -205,14 +173,6 @@ function stopETATimer(finalMsg) {
 }
 
 // ─── Smart scroll: chi auto-scroll khi user dang o cuoi console ──────────────
-// Theo doi khi user chu dong cuon len
-if (resetConsole) {
-  resetConsole.addEventListener('scroll', () => {
-    const distFromBottom = resetConsole.scrollHeight - resetConsole.scrollTop - resetConsole.clientHeight;
-    userHasScrolledUp = distFromBottom > 60;
-  });
-}
-
 function appendLog(msg, logType, percent) {
   if (!msg) return;
   const line = document.createElement('div');
@@ -221,15 +181,12 @@ function appendLog(msg, logType, percent) {
   const pctTag = (percent !== undefined && percent > 0) ? ` [${percent}%]` : '';
   line.textContent = `[${time}]${pctTag} ${msg}`;
 
-  // Gioi han so dong trong console (giu 200 dong moi nhat)
-  while (resetConsole.childNodes.length > 200) {
-    resetConsole.removeChild(resetConsole.firstChild);
-  }
+  // Smart scroll: chi auto-scroll neu user dang o gan cuoi (< 50px tu bottom)
+  const isNearBottom = resetConsole.scrollHeight - resetConsole.scrollTop - resetConsole.clientHeight < 50;
 
   resetConsole.appendChild(line);
 
-  // Smart scroll: chi auto-scroll neu user KHONG dang cuon len xem log cu
-  if (!userHasScrolledUp) {
+  if (isNearBottom) {
     resetConsole.scrollTop = resetConsole.scrollHeight;
   }
 }
@@ -319,45 +276,29 @@ testIPBtn.addEventListener('click', async () => {
 });
 
 // ─── Reset & Bypass (trich xuat de tai su dung cho auto-retry) ───────────────
-async function triggerReset(isAutoRetry = false) {
+async function triggerReset() {
   if (isResetting) return;
   isResetting = true;
 
-  // An countdown banner neu dang hien
-  cancelCountdown();
-
-  // Hien overlay NGAY LAP TUC - khong doi response
+  // Hien overlay NGAY LAP TUC
   resetOverlay.classList.add('active');
-  overlayStep.textContent   = isAutoRetry ? 'Auto-retry: Dang chuan bi...' : 'Dang chuan bi...';
+  overlayStep.textContent   = 'Bat dau...';
   overlayBar.style.width    = '0%';
   overlayPercent.textContent = '0%';
   resetConsole.innerHTML    = '';
-  userHasScrolledUp = false;
   lastPercent   = 0;
   currentAnimatedPercent = 0;
-  targetAnimPercent = 0;
   resetStartTime = Date.now();
   if (overlayEta) overlayEta.textContent = 'Du kien: Dang tinh...';
-
-  // Them log dau tien ngay lap tuc
-  if (isAutoRetry) {
-    appendLog(`Auto-retry lan ${autoRetryCount} bat dau...`, 'info', 0);
-  } else {
-    appendLog('Bat dau Reset & Bypass...', 'info', 0);
-  }
-
   startETATimer();
   startMicroProgress();
 
   resetBtn.classList.add('resetting');
   resetBtnText.textContent = 'Dang reset...';
 
-  let resetSuccess = false;
   try {
     const result = await api.resetSession();
     if (result.success) {
-      resetSuccess = true;
-      autoRetryCount = 0; // Reset counter khi thanh cong
       updateStatus({ ip: result.ip, ua: result.ua, proxy: result.proxy });
       panelProxyCurrent.textContent = abbreviateProxy(result.proxy);
       showToast(`Reset thanh cong! IP: ${result.ip || 'N/A'}`, 'success');
@@ -367,12 +308,11 @@ async function triggerReset(isAutoRetry = false) {
   } catch (e) {
     showToast('Loi khong xac dinh khi reset', 'error');
   } finally {
-    stopETATimer(resetSuccess ? 'Hoan tat!' : 'That bai!');
+    stopETATimer('Hoan tat!');
     stopMicroProgress();
     if (progressAnimFrame) { cancelAnimationFrame(progressAnimFrame); progressAnimFrame = null; }
 
-    // An overlay sau 2.5s (thanh cong) hoac 1.5s (that bai)
-    const hideDelay = resetSuccess ? 2500 : 1500;
+    // An overlay sau 2s
     setTimeout(() => {
       resetOverlay.classList.remove('active');
       overlayStep.textContent    = 'Chuan bi...';
@@ -380,9 +320,8 @@ async function triggerReset(isAutoRetry = false) {
       overlayPercent.textContent = '0%';
       lastPercent = 0;
       currentAnimatedPercent = 0;
-      targetAnimPercent = 0;
       if (overlayEta) overlayEta.textContent = 'Du kien: Dang tinh...';
-    }, hideDelay);
+    }, 2000);
 
     isResetting = false;
     resetBtn.classList.remove('resetting');
@@ -396,10 +335,9 @@ resetBtn.addEventListener('click', () => triggerReset());
 function cancelCountdown() {
   if (countdownTimeout) { clearTimeout(countdownTimeout); countdownTimeout = null; }
   if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
-  if (countdownAnimFrame) { cancelAnimationFrame(countdownAnimFrame); countdownAnimFrame = null; }
   if (errorCountdown) errorCountdown.classList.remove('active');
   if (countdownBar) {
-    countdownBar.style.transition = 'none';
+    countdownBar.style.animation = 'none';
     countdownBar.style.transform = 'scaleX(1)';
   }
 }
@@ -408,87 +346,56 @@ function startAutoRetryCountdown(code, desc) {
   // Khong auto-retry neu dang reset
   if (isResetting) return;
 
-  // Gioi han so lan auto-retry lien tiep
-  if (autoRetryCount >= AUTO_RETRY_MAX) {
-    showToast(`Da auto-retry ${AUTO_RETRY_MAX} lan. Nhan Reset & Bypass thu cong.`, 'error', 5000);
-    autoRetryCount = 0;
-    return;
-  }
-
   // Cooldown: tranh auto-retry lien tuc
   const timeSinceLastRetry = Date.now() - lastAutoRetryTime;
-  if (timeSinceLastRetry < AUTO_RETRY_COOLDOWN) {
-    // Neu con cooldown, hien thi thong bao loi nhung khong auto-retry
-    showToast(`Loi: ${desc} (${code}) — Doi ${Math.ceil((AUTO_RETRY_COOLDOWN - timeSinceLastRetry) / 1000)}s...`, 'error', 3000);
-    return;
-  }
+  if (timeSinceLastRetry < AUTO_RETRY_COOLDOWN) return;
 
   // Huy countdown cu (neu co)
   cancelCountdown();
 
-  autoRetryCount++;
-
   // Hien banner
   if (countdownText) countdownText.textContent = `Loi: ${desc} (${code})`;
-  if (countdownTimer) countdownTimer.textContent = `Tu dong retry sau 2s... (lan ${autoRetryCount}/${AUTO_RETRY_MAX})`;
+  if (countdownTimer) countdownTimer.textContent = 'Tu dong retry sau 2s...';
 
-  // Bat dau animation thanh countdown bang requestAnimationFrame (muot hon CSS animation)
+  // Bat dau animation thanh countdown (2s shrink)
   if (countdownBar) {
-    countdownBar.style.transition = 'none';
-    countdownBar.style.transform = 'scaleX(1)';
+    countdownBar.style.animation = 'none';
+    // Force reflow de reset animation
+    void countdownBar.offsetWidth;
+    countdownBar.style.animation = 'countdownShrink 2s linear forwards';
   }
 
   errorCountdown.classList.add('active');
 
-  const countdownDuration = 2000; // 2s
-  const countdownStart = performance.now();
-
-  function animateCountdown(now) {
-    const elapsed = now - countdownStart;
-    const progress = Math.min(1, elapsed / countdownDuration);
-    if (countdownBar) {
-      countdownBar.style.transform = `scaleX(${1 - progress})`;
+  // Dem nguoc tung giay
+  let remaining = 2;
+  countdownInterval = setInterval(() => {
+    remaining--;
+    if (remaining > 0) {
+      if (countdownTimer) countdownTimer.textContent = `Tu dong retry sau ${remaining}s...`;
+    } else {
+      if (countdownTimer) countdownTimer.textContent = 'Dang retry...';
     }
-    // Cap nhat text dem nguoc
-    const remainingSec = Math.ceil((countdownDuration - elapsed) / 1000);
-    if (remainingSec > 0 && countdownTimer) {
-      countdownTimer.textContent = `Tu dong retry sau ${remainingSec}s... (lan ${autoRetryCount}/${AUTO_RETRY_MAX})`;
-    }
-    if (progress < 1) {
-      countdownAnimFrame = requestAnimationFrame(animateCountdown);
-    }
-  }
-  countdownAnimFrame = requestAnimationFrame(animateCountdown);
+  }, 1000);
 
   // Sau 2s, tu dong trigger Reset & Bypass
   countdownTimeout = setTimeout(() => {
     cancelCountdown();
     lastAutoRetryTime = Date.now();
-    if (countdownTimer) countdownTimer.textContent = 'Dang retry...';
-    triggerReset(true);
-  }, countdownDuration);
+    triggerReset();
+  }, 2000);
 }
 
 api.onPageError(({ code, desc }) => {
-  // Khong xu ly ERR_ABORTED (-3) — do la redirect binh thuong
-  if (code === -3) return;
   startAutoRetryCountdown(code, desc);
 });
 
 // ─── Nhan reset-progress tu main ─────────────────────────────────────────────
 api.onResetProgress(({ step, message, percent, log, logType }) => {
-  // Dam bao overlay dang hien
-  if (!resetOverlay.classList.contains('active')) {
-    resetOverlay.classList.add('active');
-  }
-
   if (message) overlayStep.textContent = message;
 
   if (percent !== undefined) {
-    // Chi cap nhat neu percent tang len (tranh di lui)
-    if (percent > lastPercent || percent >= 100) {
-      lastPercent = percent;
-    }
+    lastPercent = percent;
 
     // Dung smooth animation thay vi set truc tiep
     animateProgressTo(percent);
@@ -499,11 +406,9 @@ api.onResetProgress(({ step, message, percent, log, logType }) => {
       const totalEst = (elapsed / percent) * 100;
       const remaining = Math.max(0, totalEst - elapsed);
       const secs = Math.ceil(remaining / 1000);
-      // Gioi han ETA khong qua 120s de thuc te hon
-      const clampedSecs = Math.min(secs, 120);
-      if (overlayEta) overlayEta.textContent = `Du kien con lai: ~${clampedSecs}s`;
+      if (overlayEta) overlayEta.textContent = `Du kien con lai: ~${secs}s`;
     } else if (percent >= 100) {
-      stopETATimer(logType === 'error' ? 'That bai!' : 'Hoan tat!');
+      stopETATimer('Hoan tat!');
       stopMicroProgress();
     }
   }
